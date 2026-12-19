@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Courier — a dusk flight delivery game</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b3e; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .hud { position: fixed; color: #f4f8ff; text-shadow: 0 1px 4px rgba(0,0,0,.8); z-index: 5; pointer-events: none; user-select: none; }
+  #hud-top-left { top: 14px; left: 16px; font-size: 20px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  #hud-top-left .label { color: #8fb4e8; font-size: 12px; letter-spacing: .12em; }
+  #hud-top-right { top: 14px; right: 16px; text-align: right; font-size: 20px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  #hud-top-right .label { color: #8fb4e8; font-size: 12px; letter-spacing: .12em; }
+  #hud-compass { top: 14px; left: 50%; transform: translateX(-50%); font-size: 15px; letter-spacing: .15em; color: #cfe4ff; }
+  #hud-mission { top: 44px; left: 50%; transform: translateX(-50%); font-size: 16px; color: #ffe9a8; }
+  #hud-bottom-left { bottom: 16px; left: 16px; font-size: 13px; width: 240px; }
+  #hud-bottom-left .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  #hud-bottom-left .label { width: 44px; color: #8fb4e8; letter-spacing: .1em; }
+  .bar { flex: 1; height: 12px; background: rgba(0,0,0,.55); border: 1px solid rgba(244,248,255,.5); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: #3ed6e8; transition: width .2s; }
+  .bar-fill.low { background: #ff5a5a; }
+  #hud-hint { bottom: 16px; left: 50%; transform: translateX(-50%); font-size: 13px; color: #cfe4ff; opacity: .85; }
+  #hud-toast { top: 34%; left: 50%; transform: translateX(-50%); font-size: 22px; color: #ffe9a8; opacity: 0; transition: opacity .3s; }
+  #hud-banner { top: 26%; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 700; color: #f4f8ff; opacity: 0; transition: opacity .3s; text-align: center; }
+  #hud-warn { top: 46%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 700; color: #ff5a5a; opacity: 0; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  #hud-marker { position: fixed; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #ffd66b; transform: rotate(45deg); z-index: 4; display: none; pointer-events: none; box-shadow: 0 0 12px rgba(255,214,107,.8); }
+  .panel { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; color: #f4f8ff; text-align: center; background: rgba(13,27,62,.45); }
+  .panel h1 { font-size: 56px; margin: 0 0 8px; letter-spacing: .02em; text-shadow: 0 2px 18px rgba(62,214,232,.5); }
+  .panel h2 { font-size: 40px; margin: 0 0 8px; }
+  .panel p { font-size: 18px; line-height: 1.7; margin: 4px 0; color: #cfe4ff; max-width: 640px; }
+  .panel .prompt { margin-top: 22px; font-size: 20px; color: #ffd66b; animation: blink 1.4s steps(2) infinite; }
+  .panel .keys { font-size: 15px; color: #8fb4e8; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Cloud Courier: fly the courier plane through golden rings and land on the runway to deliver chips"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div id="hud-top-left" class="hud">
+  <div><span class="label">ALT&nbsp;</span><span id="hud-alt">0 m</span></div>
+  <div><span class="label">SPD&nbsp;</span><span id="hud-speed">0 km/h</span></div>
+  <div><span class="label">HDG&nbsp;</span><span id="hud-heading">000° N</span></div>
+</div>
+<div id="hud-compass" class="hud">N</div>
+<div id="hud-mission" class="hud">Mission 1 — Sunny Run</div>
+<div id="hud-top-right" class="hud">
+  <div><span class="label">SCORE&nbsp;</span><span id="hud-score">0</span></div>
+  <div><span class="label">BEST&nbsp;</span><span id="hud-best">0</span></div>
+</div>
+<div id="hud-bottom-left" class="hud">
+  <div class="row"><span class="label">FUEL</span><div class="bar"><div id="hud-fuel-bar" class="bar-fill" style="width:100%"></div></div><span id="hud-fuel-text">100%</span></div>
+  <div class="row"><span class="label">HULL</span><div class="bar"><div id="hud-hull-bar" class="bar-fill" style="width:100%"></div></div></div>
+</div>
+<div id="hud-hint" class="hud">W/S throttle · ↑/↓ pitch · ←/→ or A/D bank · mouse steers · P pause</div>
+<div id="hud-toast" class="hud"></div>
+<div id="hud-banner" class="hud"></div>
+<div id="hud-warn" class="hud"></div>
+<div id="hud-marker"></div>
+
+<div id="panel-title" class="panel">
+  <h1>☁️ Cloud Courier</h1>
+  <p>Our little robot pilot flies a courier plane over a dusk archipelago,<br>delivering glowing chips to the islands — and dreaming of one last delivery:<br>a real GPU of its very own.</p>
+  <p>Fly the golden rings, dodge the storm clouds, watch your fuel,<br>and land on the runway to refuel. Three missions, then free flight.</p>
+  <p class="keys">W/S throttle · ↑/↓ pitch · ←/→ or A/D bank · move the mouse to steer · P pause</p>
+  <p class="prompt">Press Space or click to start</p>
+</div>
+<div id="panel-paused" class="panel hidden">
+  <h2>Paused</h2>
+  <p>The clouds will wait for you.</p>
+  <p class="prompt">Press P to resume</p>
+</div>
+<div id="panel-over" class="panel hidden">
+  <h2>Game over</h2>
+  <p id="over-reason">The hull gave out.</p>
+  <p>Score <span id="over-score">0</span> · Best <span id="over-best">0</span></p>
+  <p class="prompt">Press Space or click to fly again</p>
+</div>
+<div id="panel-done" class="panel hidden">
+  <h2>All deliveries complete! 🎉</h2>
+  <p>The chips are delivered, the islands are lit, and somewhere out there<br>a shiny GPU is waiting with your name on it.</p>
+  <p>Score <span id="done-score">0</span> · Best <span id="done-best">0</span></p>
+  <p class="prompt">Press Space or click to fly again</p>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

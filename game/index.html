@@ -11,12 +11,12 @@
   /* Read aloud, never shown: the status line screen readers announce. */
   #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .hud { position: fixed; color: #f4f8ff; text-shadow: 0 1px 4px rgba(0,0,0,.8); z-index: 5; pointer-events: none; user-select: none; }
-  #hud-top-left { top: 14px; left: 16px; font-size: 20px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-  #hud-top-left .label { color: #8fb4e8; font-size: 12px; letter-spacing: .12em; }
-  #hud-top-right { top: 14px; right: 16px; text-align: right; font-size: 20px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-  #hud-top-right .label { color: #8fb4e8; font-size: 12px; letter-spacing: .12em; }
-  #hud-compass { top: 14px; left: 50%; transform: translateX(-50%); font-size: 15px; letter-spacing: .15em; color: #cfe4ff; }
-  #hud-mission { top: 44px; left: 50%; transform: translateX(-50%); font-size: 16px; color: #ffe9a8; }
+  #hud-top-left { top: 14px; left: 16px; font-size: 26px; line-height: 1.5; font-variant-numeric: tabular-nums; background: rgba(10,20,40,.45); padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(244,248,255,.25); }
+  #hud-top-left .label { color: #8fb4e8; font-size: 14px; letter-spacing: .12em; }
+  #hud-top-right { top: 14px; right: 16px; text-align: right; font-size: 26px; line-height: 1.5; font-variant-numeric: tabular-nums; background: rgba(10,20,40,.45); padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(244,248,255,.25); }
+  #hud-top-right .label { color: #8fb4e8; font-size: 14px; letter-spacing: .12em; }
+  #hud-compass { top: 14px; left: 50%; transform: translateX(-50%); font-size: 17px; letter-spacing: .15em; color: #cfe4ff; }
+  #hud-mission { top: 46px; left: 50%; transform: translateX(-50%); font-size: 18px; color: #ffe9a8; }
   #hud-bottom-left { bottom: 16px; left: 16px; font-size: 13px; width: 240px; }
   #hud-bottom-left .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
   #hud-bottom-left .label { width: 44px; color: #8fb4e8; letter-spacing: .1em; }
@@ -66,7 +66,7 @@
 <div id="panel-title" class="panel">
   <h1>☁️ Cloud Courier</h1>
   <p>Our little robot pilot flies a courier plane over a dusk archipelago,<br>delivering glowing chips to the islands — and dreaming of one last delivery:<br>a real GPU of its very own.</p>
-  <p>Fly the golden rings, dodge the storm clouds, watch your fuel,<br>and land on the runway to refuel. Three missions, then free flight.</p>
+  <p>Fly the golden rings, dodge the storm clouds, watch your fuel,<br>and land on the runway to refuel. Four missions, then free flight.</p>
   <p class="keys">W/S throttle · ↑/↓ pitch · ←/→ or A/D bank · move the mouse to steer · P pause</p>
   <p class="prompt">Press Space or click to start</p>
 </div>

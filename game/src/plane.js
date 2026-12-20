@@ -93,6 +93,17 @@ export function createPlane(world) {
   }
   prop.position.z = 3.35;
   group.add(prop);
+  // Propeller blur disc: a faint disc that appears once the engine is working.
+  const propDisc = new THREE.Mesh(new THREE.CircleGeometry(1.7, 24),
+    new THREE.MeshBasicMaterial({ color: 0x1b2e5a, transparent: true, opacity: 0.14, side: THREE.DoubleSide }));
+  propDisc.position.z = 3.4;
+  propDisc.visible = false;
+  group.add(propDisc);
+  // Tail strobe: a white light that blinks once a second.
+  const strobeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.2 });
+  const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), strobeMat);
+  strobe.position.set(0, 0.3, -2.6);
+  group.add(strobe);
   // Landing gear: two wheels that tuck away once airborne.
   const gear = new THREE.Group();
   for (const side of [-1, 1]) {
@@ -351,6 +362,8 @@ export function createPlane(world) {
     group.rotation.z = state.bank + (Math.random() - 0.5) * shake;
     state.propAngle += (2 + state.throttle * 40) * 0.016;
     prop.rotation.z = state.propAngle;
+    propDisc.visible = state.speed > 15 && !state.landed;
+    strobeMat.emissiveIntensity = (time % 1 < 0.12) ? 4 : 0.2;
     gear.visible = state.landed || state.speed < 20;
   }
 

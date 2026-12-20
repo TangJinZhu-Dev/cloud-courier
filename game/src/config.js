@@ -27,8 +27,9 @@ export const PLANE = {
   turnFactor: 0.05,
   maxPitch: 0.6,
   maxBank: 1.0,
-  /** Fuel in seconds of full-throttle flight. */
-  fuelMax: 180,
+  /** Fuel in seconds of full-throttle flight. 210 gives the long late missions
+   *  room to finish while fuel still forces real decisions. */
+  fuelMax: 210,
   /** Hull hit points. */
   hullMax: 100,
   /** Damage taken from a terrain strike. */
@@ -47,12 +48,12 @@ export const SCORE = {
 
 export const PALETTE = {
   skyTop: '#0d1b3e',
-  skyHorizon: '#3a5a8c',
+  skyHorizon: '#4a6ea8',
   duskGlow: '#ff9e5e',
-  sea: '#0e2a4a',
+  sea: '#17456f',
   seaDeep: '#081c33',
-  islandRock: '#3d4a6b',
-  islandGrass: '#3f7d5a',
+  islandRock: '#55648c',
+  islandGrass: '#4f9a6c',
   islandSand: '#e8d9a8',
   cloud: '#f4f8ff',
   storm: '#4a4a6b',

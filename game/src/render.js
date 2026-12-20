@@ -12,9 +12,10 @@ export const SCREEN_PAUSED = 'paused';
 export const SCREEN_OVER = 'over';
 export const SCREEN_DONE = 'done';
 
-/** How far behind and above the plane the chase camera sits. */
-const CAMERA_BACK = 16;
-const CAMERA_UP = 5.5;
+/** How far behind and above the plane the chase camera sits. Closer than the first
+ *  version, so the aircraft fills more of the frame in every screenshot. */
+const CAMERA_BACK = 12.5;
+const CAMERA_UP = 4.8;
 
 export function createRenderer(canvas, world, plane) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -22,7 +23,7 @@ export function createRenderer(canvas, world, plane) {
   renderer.setSize(window.innerWidth, window.innerHeight);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x2a3f66, 500, 2800);
+  scene.fog = new THREE.Fog(0x3a5478, 500, 2800);
 
   // ---- sky: a gradient dome, deep blue overhead fading to a warm dusk band.
   const sky = new THREE.Mesh(
@@ -64,11 +65,13 @@ export function createRenderer(canvas, world, plane) {
   scene.add(moon);
 
   // ---- light: a low warm sun from the west, cool sky fill from above.
-  const sun = new THREE.DirectionalLight(0xffc98a, 1.6);
+  // Brighter than the first version: the dusk mood stays, but the sea and the
+  // islands read clearly instead of falling to black.
+  const sun = new THREE.DirectionalLight(0xffc98a, 2.0);
   sun.position.set(-800, 350, 200);
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0x8fb4e8, 0x0e2a4a, 0.9));
-  scene.add(new THREE.AmbientLight(0x404060, 0.5));
+  scene.add(new THREE.HemisphereLight(0x8fb4e8, 0x1a3a5c, 1.25));
+  scene.add(new THREE.AmbientLight(0x404060, 0.65));
 
   // ---- sea: one wide dark disc.
   const sea = new THREE.Mesh(
@@ -128,18 +131,27 @@ export function createRenderer(canvas, world, plane) {
     dash.position.set(x, world.runway.topY + 1.1, 0);
     runwayGroup.add(dash);
   }
-  const lightMat = new THREE.MeshStandardMaterial({ color: 0xffe9a8, emissive: 0xffc94c, emissiveIntensity: 2 });
+  const lightMat = new THREE.MeshStandardMaterial({ color: 0xffe9a8, emissive: 0xffc94c, emissiveIntensity: 1.6 });
   for (let x = -85; x <= 85; x += 17) {
     for (const z of [-13, 13]) {
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), lightMat);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), lightMat);
       lamp.position.set(x, world.runway.topY + 1.4, z);
       runwayGroup.add(lamp);
     }
   }
   const hangar = new THREE.Mesh(new THREE.BoxGeometry(24, 12, 18),
-    new THREE.MeshStandardMaterial({ color: 0x8fb4e8, roughness: 0.7 }));
+    new THREE.MeshStandardMaterial({ color: 0x5a7aa8, roughness: 0.7 }));
   hangar.position.set(40, world.runway.topY + 6, 40);
   runwayGroup.add(hangar);
+  // Hangar roof and a cyan door, so it reads as a building instead of a plain box.
+  const hangarRoof = new THREE.Mesh(new THREE.BoxGeometry(26, 2, 20),
+    new THREE.MeshStandardMaterial({ color: 0x2e4a72, roughness: 0.7 }));
+  hangarRoof.position.set(40, world.runway.topY + 13, 40);
+  runwayGroup.add(hangarRoof);
+  const hangarDoor = new THREE.Mesh(new THREE.BoxGeometry(12, 8, 0.6),
+    new THREE.MeshStandardMaterial({ color: 0x3ed6e8, roughness: 0.4, emissive: 0x0a3a44 }));
+  hangarDoor.position.set(40, world.runway.topY + 4, 30.6);
+  runwayGroup.add(hangarDoor);
   scene.add(runwayGroup);
 
   // ---- clouds: puffs of white spheres, drifting; storms are dark and glow faintly red.
@@ -179,7 +191,7 @@ export function createRenderer(canvas, world, plane) {
 
   // ---- rings: golden toruses with a glowing chip in the middle; the next one pulses.
   const ringMat = new THREE.MeshStandardMaterial({ color: PALETTE.ring, emissive: 0xaa7700, emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.6 });
-  const ringNextMat = new THREE.MeshStandardMaterial({ color: PALETTE.ringNext, emissive: 0xffc94c, emissiveIntensity: 1.6, roughness: 0.3, metalness: 0.6 });
+  const ringNextMat = new THREE.MeshStandardMaterial({ color: PALETTE.ringNext, emissive: 0xffc94c, emissiveIntensity: 2.0, roughness: 0.3, metalness: 0.6 });
   const chipMat = new THREE.MeshStandardMaterial({ color: 0x2a3040, emissive: 0x3ed6e8, emissiveIntensity: 0.7, roughness: 0.4 });
   const ringMeshes = [];
   for (const ring of world.rings) {
@@ -192,6 +204,21 @@ export function createRenderer(canvas, world, plane) {
     scene.add(group);
     ringMeshes.push({ group, torus, chip, ring });
   }
+
+  // ---- wingtip contrails: a small pool of fading puffs, spawned behind the
+  // wingtips while the plane is fast and airborne. Purely visual.
+  const TRAIL_MAX = 48;
+  const trail = [];
+  const trailGeo = new THREE.SphereGeometry(0.35, 8, 6);
+  for (let i = 0; i < TRAIL_MAX; i += 1) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xf4f8ff, transparent: true, opacity: 0 });
+    const puff = new THREE.Mesh(trailGeo, mat);
+    puff.visible = false;
+    scene.add(puff);
+    trail.push({ puff, mat, life: 0 });
+  }
+  let trailCursor = 0;
+  const tipVec = new THREE.Vector3();
 
   // The plane itself.
   scene.add(plane.group);
@@ -236,6 +263,33 @@ export function createRenderer(canvas, world, plane) {
     }
 
     plane.syncMesh(time);
+
+    // Contrails: spawn puffs at the wingtips while fast and airborne, then fade
+    // and grow them, reusing the pool.
+    plane.group.updateMatrixWorld();
+    const ps = plane.state;
+    if (!ps.landed && ps.speed > 25) {
+      for (const side of [-3.9, 3.9]) {
+        const slot = trail[trailCursor];
+        trailCursor = (trailCursor + 1) % TRAIL_MAX;
+        tipVec.set(side, -0.15, 0.4);
+        plane.group.localToWorld(tipVec);
+        slot.puff.position.copy(tipVec);
+        slot.life = 1;
+        slot.puff.visible = true;
+      }
+    }
+    for (const slot of trail) {
+      if (slot.life <= 0) continue;
+      slot.life -= 0.016 / 0.8;
+      if (slot.life <= 0) {
+        slot.puff.visible = false;
+        slot.mat.opacity = 0;
+        continue;
+      }
+      slot.mat.opacity = 0.28 * slot.life;
+      slot.puff.scale.setScalar(1 + (1 - slot.life) * 1.5);
+    }
 
     // Chase camera: behind and above the plane, smoothed, rolling a little with the bank.
     const s = plane.state;

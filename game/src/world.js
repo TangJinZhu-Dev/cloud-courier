@@ -19,7 +19,7 @@ export const STORM_BAND = { min: 30, max: 110 };
  * collected. Rings are ordered: only the first uncollected ring is the active target.
  */
 function makeRing(x, y, z) {
-  return { x, y, z, radius: 14, collected: false };
+  return { x, y, z, radius: 16, collected: false };
 }
 
 export function createWorld(random) {
@@ -88,9 +88,16 @@ export function createWorld(random) {
     {
       name: 'Mission 3 — Night Shift',
       brief: 'Five rings, three storms, tight fuel. Fly clean.',
-      rings: ringPath([[i4.x, i4.z], [i5.x, i5.z], [520, 480], [-640, 420], [i1.x, i1.z]]),
+      rings: ringPath([[i4.x, i4.z], [i5.x, i5.z], [520, 480], [-640, 420], [300, -150]]),
       storms: 3,
       fuelStart: 0.75,
+    },
+    {
+      name: 'Mission 4 — Golden Hour',
+      brief: 'Five rings at golden hour, storms on the route. Fly clean.',
+      rings: ringPath([[i5.x, i5.z], [640, -480], [-700, -520], [-100, 500], [250, 150]]),
+      storms: 3,
+      fuelStart: 0.8,
     },
   ];
   for (const mission of missions) rings.push(...mission.rings);
